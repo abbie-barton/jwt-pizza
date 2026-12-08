@@ -58,6 +58,66 @@ Garrett Thomas and Abbie Barton
 | Corrections | None needed - scan passed clean. |
 
 ## Garrett
+#### Attack 1: Log in as anyone, no password needed
+
+| Item | Result |
+|---|---|
+| Date | 2026-12-08 |
+| Target | pizza.garywaters.click |
+| Classification | A07:2021 Identification and Authentication Failures |
+| Severity | 3 |
+| Description | `getUser` looks up the user by email and only checks the password if one is sent, so a login request with no password is accepted for any account, including administrators. |
+| Images | ![](images/01-Garrett.png) |
+| Corrections | Require the password to match on login. |
+
+#### Attack 2: Published administrator password
+
+| Item | Result |
+|---|---|
+| Date | 2026-12-08 |
+| Target | pizza.garywaters.click |
+| Classification | A07:2021 Identification and Authentication Failures |
+| Severity | 3 |
+| Description | The database seeds a default administrator with well-known credentials that are published in the repository, so anyone can log in as admin. |
+| Images | ![](images/02-Garrett.png) |
+| Corrections | Remove the default administrator seed. |
+
+#### Attack 3: Delete a franchise without logging in
+
+| Item | Result |
+|---|---|
+| Date | 2026-12-08 |
+| Target | pizza.garywaters.click |
+| Classification | A01:2021 Broken Access Control |
+| Severity | 3 |
+| Description | `DELETE /api/franchise/:id` has no auth middleware, so any anonymous request can delete a franchise and its stores. |
+| Images | ![](images/03-Garrett.png) |
+| Corrections | Require admin or owner authorization to delete. |
+
+#### Attack 4: SQL injection through pagination
+
+| Item | Result |
+|---|---|
+| Date | 2026-12-08 |
+| Target | pizza.garywaters.click |
+| Classification | A03:2021 Injection |
+| Severity | 1 |
+| Description | The `limit` query parameter is concatenated into `LIMIT ${limit + 1}` instead of being bound, so arbitrary SQL can be injected into the statement. |
+| Images | ![](images/04-Garrett.png) |
+| Corrections | Coerce pagination parameters to integers before the query. |
+
+#### Attack 5: Configuration published on /api/docs
+
+| Item | Result |
+|---|---|
+| Date | 2026-12-08 |
+| Target | pizza.garywaters.click |
+| Classification | A05:2021 Security Misconfiguration |
+| Severity | 1 |
+| Description | `/api/docs` is unauthenticated and returns the database host, the factory URL and the full route inventory. |
+| Images | ![](images/05-Garrett.png) |
+| Corrections | Remove configuration from the docs endpoint. |
+
 
 # Peer Attacks
 ## Abbie -> Garrett's site
@@ -117,6 +177,75 @@ Garrett Thomas and Abbie Barton
 | Corrections | None - working correctly | 
 
 ## Garrett -> Abbie's site
+#### Attack 1: Update any user's row by SQL injection
+
+| Item | Result |
+|---|---|
+| Date | 2026-12-08 |
+| Target | pizza-service.abbiebarton.click |
+| Classification | A03:2021 Injection |
+| Severity | 3 |
+| Description | `updateUser` interpolates the name and email from the request body into `SET name='${name}'`, so the name is SQL. Any user can rewrite other rows in the `user` table, including the administrator's password. |
+| Images | ![](images/06-Garrett.png) |
+| Corrections | Parameterize the update query. |
+
+#### Attack 2: Someone else's email locks you out
+
+| Item | Result |
+|---|---|
+| Date | 2026-12-08 |
+| Target | pizza.abbiebarton.click |
+| Classification | A04:2021 Insecure Design |
+| Severity | 2 |
+| Description | `user.email` has no uniqueness constraint and registration does not verify the address, so one address can be registered twice; login returns `rows[0]`, locking the second account out. |
+| Images | ![](images/07-abbiebarton.png) |
+| Corrections | Require unique emails on registration. |
+
+#### Attack 3: Malformed bodies reach the database
+
+| Item | Result |
+|---|---|
+| Date | 2026-12-08 |
+| Target | pizza.abbiebarton.click |
+| Classification | A04:2021 Insecure Design |
+| Severity | 1 |
+| Description | No route validates the shape of its request body, so wrong types are coerced and stored, missing fields reach the database driver as undefined, and references to nonexistent stores are accepted as orders. |
+| Images | ![](images/08-abbiebarton.png) |
+| Corrections | Validate request bodies. |
+
+#### Attack 4: Registration and login are not throttled
+
+| Item | Result |
+|---|---|
+| Date | 2026-12-08 |
+| Target | pizza.abbiebarton.click |
+| Classification | A07:2021 Identification and Authentication Failures |
+| Severity | 2 |
+| Description | Registration and login have no rate limit, lockout or delay, so accounts can be created in bulk and passwords guessed without being slowed down. |
+| Images | ![](images/09-abbiebarton.png) |
+| Corrections | Rate limit `/api/auth`. |
+
+#### Attack 5: Stack traces in error responses
+
+| Item | Result |
+|---|---|
+| Date | 2026-12-08 |
+| Target | pizza.abbiebarton.click |
+| Classification | A05:2021 Security Misconfiguration |
+| Severity | 1 |
+| Description | The default error handler returns `err.stack` to the client, exposing source paths, line numbers, SQL and column names — some of it without any credentials. |
+| Images | ![](images/10-abbiebarton.png) |
+| Corrections | Return a generic error, log the stack server side. |
+
 
 # Combined Summary of Learnings
-Overall we 
+Overall we learned that JWT Pizza has a lot of vulnerabilities, and principles that we learned from attacking the sites:
+- site was vulnerable to SQL injection attacks in update user - never form a SQL query with raw user input
+- some admin paths weren't protected - check for the role and correct token before allowing access to certain paths
+- some fields weren't validated - validate user input especially for registration and login
+- add request/rate limits so the site doesn't break with a lot of traffic
+- you could sign up with the same email multiple times, leading to some weird behavior with the same account having multiple passwords and roles
+- default accounts needed to be deleted so that the passwords aren't easy to guess (especially for accounts with admin access)
+- some credentials were exposed in the api docs - pizza factory path exposed
+- some errors exposed the raw SQL and stack traces to the user
+Overall we learned that penetration testing is useful but difficult to explore many errors - we found a decent amount of bugs even with our limited burp suite access and knowledge of security principles.
