@@ -1,4 +1,4 @@
-Test 1: Making admin 'create franchise' call with diner (broken access control)
+Test 1: Making admin call with diner (broken access control)
     In burp suite, I logged in with an admin and created a franchise. Then I logged in with a diner and used the diner email to delete a franchise, which gave back a 200 even though the diner isn't an admin.
     Fixed this by locking down the admin endpoints so that someone who isn't an admin can't make admin-only calls (specifically the delete franchise endpoint).
 
@@ -15,3 +15,10 @@ Test 4: Brute force
 
 Test 5: Dastardly
     Added the Dastardly scan to the GitHub Actions pipeline. It returned a clean scan, which means the security issues that it checks for are clean on JWT pizza.
+
+PARTNER TESTS
+Test 1: Logging in with admin
+    I was able to log into my partner's admin page with the same credentials that are provided in the JWT Pizza spec online. From there I was able to see the list of users so I could try to get into a franchisee account, which worked with the 'franchisee' password also provided in the spec. 
+
+Test 2: 
+    I tested the same vulnerability I found in my own site - deleting a franchise with a diner. In the repeater I replaced the admin token with the diner token that was made when I registered a new user. This came back with a 200, so a user that isn't an admin can delete a franchise.
