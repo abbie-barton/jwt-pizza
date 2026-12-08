@@ -1,5 +1,7 @@
+Garrett Thomas and Abbie Barton
 
-## Testing against my own JWT Pizza
+# Self Attacks
+## Abbie
 ### Test 1: 
 | Item | Result |
 | --- | --- |
@@ -55,7 +57,10 @@
 | Images | <img width="1142" height="311" alt="Screenshot 2026-12-08 at 11 47 57 AM" src="https://github.com/user-attachments/assets/d5383c8e-562f-4f87-9306-2017baaeb59d" /> |  
 | Corrections | None needed - scan passed clean. |
 
-*PARTNER TESTS* <br/>
+## Garrett
+
+# Peer Attacks
+## Abbie -> Garrett's site
 ### Test 1: Logging in with admin
 | Item | Result |
 | --- | --- |
@@ -110,3 +115,8 @@
 | Description | Tried to edit the admin user's account with a diner user's token. The server returned a 403 error - a user can only edit their own account. |  
 | Images | <img width="1155" height="593" alt="Screenshot 2026-12-08 at 11 36 16 AM" src="https://github.com/user-attachments/assets/79c86fed-2486-4923-a105-1b83378fc150" /> |  
 | Corrections | None - working correctly | 
+
+## Garrett -> Abbie's site
+
+# Combined Summary of Learnings
+Overall we 
